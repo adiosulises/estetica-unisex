@@ -384,21 +384,53 @@ function useUnderperformingBrands() {
 function useDashboardRealtime() {
   const qc = useQueryClient();
   useEffect(() => {
-    const supabase = createClient();
-    const ch = supabase
-      .channel("dashboard-realtime")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "sales" }, () => {
+    // Only subscribe while the tab is visible — avoids keeping a Realtime
+    // WebSocket open 24/7 and burning Supabase bandwidth in the background.
+    let ch: ReturnType<ReturnType<typeof createClient>["channel"]> | null = null;
+
+    function subscribe() {
+      if (ch) return;
+      const supabase = createClient();
+      ch = supabase
+        .channel("dashboard-realtime")
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "sales" }, () => {
+          qc.invalidateQueries({ queryKey: ["dashboard-stats"] });
+          qc.invalidateQueries({ queryKey: ["dashboard-recent-sales"] });
+          qc.invalidateQueries({ queryKey: ["dashboard-dow"] });
+          qc.invalidateQueries({ queryKey: ["dashboard-top-employees"] });
+          qc.invalidateQueries({ queryKey: ["dashboard-monthly-history"] });
+        })
+        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "product_variants" }, () => {
+          qc.invalidateQueries({ queryKey: ["dashboard-low-stock"] });
+        })
+        .subscribe();
+    }
+
+    function unsubscribe() {
+      if (!ch) return;
+      createClient().removeChannel(ch);
+      ch = null;
+    }
+
+    function handleVisibility() {
+      if (document.visibilityState === "visible") {
+        subscribe();
+        // Refresh data that may have changed while the tab was hidden
         qc.invalidateQueries({ queryKey: ["dashboard-stats"] });
         qc.invalidateQueries({ queryKey: ["dashboard-recent-sales"] });
-        qc.invalidateQueries({ queryKey: ["dashboard-dow"] });
-        qc.invalidateQueries({ queryKey: ["dashboard-top-employees"] });
-        qc.invalidateQueries({ queryKey: ["dashboard-monthly-history"] });
-      })
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "product_variants" }, () => {
-        qc.invalidateQueries({ queryKey: ["dashboard-low-stock"] });
-      })
-      .subscribe();
-    return () => { supabase.removeChannel(ch); };
+      } else {
+        unsubscribe();
+      }
+    }
+
+    // Subscribe immediately if visible, defer if hidden
+    if (document.visibilityState === "visible") subscribe();
+
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibility);
+      unsubscribe();
+    };
   }, [qc]);
 }
 
