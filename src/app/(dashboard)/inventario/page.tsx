@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Plus, Search, Package, Tag, X, Store } from "lucide-react";
+import { storageImg } from "@/lib/storage-image";
 import { useProductos } from "@/hooks/use-productos";
 import { useMarcas } from "@/hooks/use-marcas";
 import { StockBadge } from "@/components/inventario/stock-badge";
@@ -203,7 +204,7 @@ export default function InventarioPage() {
                 {producto.photo_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={producto.photo_url}
+                    src={storageImg(producto.photo_url, 88) ?? ""}
                     alt={producto.name}
                     className="w-11 h-11 rounded-xl object-cover border border-[var(--border)] flex-shrink-0"
                   />

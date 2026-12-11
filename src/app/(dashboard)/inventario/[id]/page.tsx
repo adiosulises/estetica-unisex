@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { formatCurrency } from "@/lib/utils";
 import { getStockStatus } from "@/types/inventario";
 import type { Producto, Variante } from "@/types/inventario";
+import { storageImg } from "@/lib/storage-image";
 
 export default function ProductoDetallePage({
   params,
@@ -76,7 +77,7 @@ export default function ProductoDetallePage({
         {producto.photo_url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={producto.photo_url}
+            src={storageImg(producto.photo_url, 224) ?? ""}
             alt={producto.name}
             className="w-20 h-20 sm:w-28 sm:h-28 rounded-xl object-cover border border-[var(--border)] flex-shrink-0"
           />

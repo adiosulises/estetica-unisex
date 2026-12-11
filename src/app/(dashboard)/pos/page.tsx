@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import type { CartItem, VarianteSearchResult } from "@/types/ventas";
+import { storageImg } from "@/lib/storage-image";
 
 type MobileTab = "search" | "cart";
 
@@ -429,7 +430,7 @@ function VarianteCard({
       <div className="w-11 h-11 rounded-lg overflow-hidden flex-shrink-0 bg-[var(--muted)] border border-[var(--border)] flex items-center justify-center">
         {variante.photoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={variante.photoUrl} alt={variante.productName} className="w-full h-full object-cover" />
+          <img src={storageImg(variante.photoUrl, 88) ?? ""} alt={variante.productName} className="w-full h-full object-cover" />
         ) : (
           <Package size={16} className="text-[var(--muted-foreground)]" />
         )}
