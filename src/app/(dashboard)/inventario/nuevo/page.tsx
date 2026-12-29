@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useForm, useFieldArray, FormProvider } from "react-hook-form";
+import { useForm, useFieldArray, FormProvider, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, ArrowLeft, CheckCircle } from "lucide-react";
 import { batchSchema, type BatchFormValues } from "@/lib/validations/inventario";
+import { describeErrors } from "@/lib/form-errors";
 import { useCreateBatch } from "@/hooks/use-productos";
 import { useMarcas } from "@/hooks/use-marcas";
 import { useEmpleados } from "@/hooks/use-empleados";
@@ -54,7 +55,15 @@ export default function NuevoBatchPage() {
     });
   }
 
+  const [invalid, setInvalid] = useState<string[]>([]);
+
+  function onInvalid(errors: FieldErrors<BatchFormValues>) {
+    console.error("[alta de productos] validación fallida", errors, methods.getValues());
+    setInvalid(describeErrors(errors));
+  }
+
   async function onSubmit(values: BatchFormValues) {
+    setInvalid([]);
     const items = values.products.map((p, i) => ({
       values: p,
       photoFile: photoFiles[i],
@@ -130,7 +139,7 @@ export default function NuevoBatchPage() {
       </div>
 
       <FormProvider {...methods}>
-        <form onSubmit={methods.handleSubmit(onSubmit)} className="flex flex-col gap-4">
+        <form onSubmit={methods.handleSubmit(onSubmit, onInvalid)} className="flex flex-col gap-4">
           {fields.map((field, i) => (
             <ProductoBatchCard
               key={field.id}
@@ -164,6 +173,12 @@ export default function NuevoBatchPage() {
             <Plus size={15} />
             Agregar otro producto
           </Button>
+
+          {invalid.length > 0 && (
+            <ul role="alert" className="text-sm text-[var(--destructive)] text-center">
+              {invalid.map((m) => <li key={m}>{m}</li>)}
+            </ul>
+          )}
 
           {createBatch.error && (
             <p className="text-sm text-[var(--destructive)] text-center">

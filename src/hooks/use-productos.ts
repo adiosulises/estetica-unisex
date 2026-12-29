@@ -2,6 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
+import { sortBySize } from "@/lib/sort-sizes";
 import { compressImage } from "@/lib/compress-image";
 import type { Producto, Variante } from "@/types/inventario";
 import type { ProductoFormValues } from "@/lib/validations/inventario";
@@ -107,9 +108,9 @@ export function useCreateBatch() {
         // 3. Insertar variantes (el SKU lo genera el trigger)
         const srcVariants = values.variants.length > 0
           ? values.variants
-          : [{ size: "Único", color: null, price: values.base_price, stock: 1, low_stock_threshold: 0 }];
+          : [{ size: "Único", color: "", price: values.base_price, stock: 1, low_stock_threshold: 0 }];
 
-        const variantInserts = srcVariants.map((v) => ({
+        const variantInserts = sortBySize(srcVariants).map((v) => ({
           product_id: product.id,
           size: v.size || null,
           color: v.color || null,
@@ -132,6 +133,7 @@ export function useCreateBatch() {
 
       return results;
     },
+    onError: (error) => console.error("[useCreateBatch]", error),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [QK] });
     },

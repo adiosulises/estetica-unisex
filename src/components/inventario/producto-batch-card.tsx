@@ -70,27 +70,17 @@ export function ProductoBatchCard({
   const brandId = watch(`products.${index}.brand_id`);
   const consignatarioId = watch(`products.${index}.consignatario_id`);
 
-  // Auto-fill SKU prefix cuando se selecciona una marca
+  // El prefijo no es editable: consignatario > marca > nombre de la marca
   useEffect(() => {
-    if (!brandId) return;
-    const marca = marcas.find((m) => m.id === brandId);
-    if (marca?.sku_prefix) {
-      setValue(`products.${index}.sku_prefix`, marca.sku_prefix, {
-        shouldDirty: false,
-      });
-    }
-  }, [brandId, marcas, index, setValue]);
-
-  // Auto-suggest VTG-{initial} when consignatario is selected
-  useEffect(() => {
-    if (!consignatarioId) return;
     const consig = consignatarios.find((c) => c.id === consignatarioId);
-    if (consig) {
-      setValue(`products.${index}.sku_prefix`, `VTG-${consig.initial.toUpperCase()}`, {
-        shouldDirty: false,
-      });
-    }
-  }, [consignatarioId, consignatarios, index, setValue]);
+    const marca = marcas.find((m) => m.id === brandId);
+    const prefix = consig
+      ? "VTG"
+      : marca?.sku_prefix ||
+        marca?.name.normalize("NFD").replace(/[^a-zA-Z0-9]/g, "").slice(0, 4).toUpperCase() ||
+        "";
+    setValue(`products.${index}.sku_prefix`, prefix, { shouldDirty: false });
+  }, [brandId, consignatarioId, marcas, consignatarios, index, setValue]);
 
   async function handleAddConsig() {
     if (!newName.trim() || !newInitial.trim()) {
@@ -176,7 +166,7 @@ export function ProductoBatchCard({
                     error={productErrors?.brand_id?.message}
                     {...register(`products.${index}.brand_id`)}
                   >
-                    <option value="">— Sin marca —</option>
+                    <option value="">— Selecciona una marca —</option>
                     {marcas.map((m) => (
                       <option key={m.id} value={m.id}>{m.name}</option>
                     ))}
