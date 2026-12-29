@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { useFormContext } from "react-hook-form";
 import { ChevronDown, ChevronUp, Trash2, Plus, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -70,15 +71,16 @@ export function ProductoBatchCard({
   const brandId = watch(`products.${index}.brand_id`);
   const consignatarioId = watch(`products.${index}.consignatario_id`);
 
-  // El prefijo no es editable: consignatario > marca > nombre de la marca
+  const marcaSeleccionada = marcas.find((m) => m.id === brandId);
+  const marcaSinSku = !!marcaSeleccionada && !marcaSeleccionada.sku_prefix && !consignatarioId;
+
+  // El prefijo no es editable: consignatario > marca
   useEffect(() => {
     const consig = consignatarios.find((c) => c.id === consignatarioId);
     const marca = marcas.find((m) => m.id === brandId);
     const prefix = consig
       ? "VTG"
-      : marca?.sku_prefix ||
-        marca?.name.normalize("NFD").replace(/[^a-zA-Z0-9]/g, "").slice(0, 4).toUpperCase() ||
-        "";
+      : marca?.sku_prefix || "";
     setValue(`products.${index}.sku_prefix`, prefix, { shouldDirty: false });
   }, [brandId, consignatarioId, marcas, consignatarios, index, setValue]);
 
@@ -205,6 +207,18 @@ export function ProductoBatchCard({
                 {...register(`products.${index}.description`)}
               />
           </div>
+
+          {marcaSinSku && (
+            <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--destructive)] p-3">
+              <p className="text-sm text-[var(--destructive)]">
+                La marca {marcaSeleccionada.name} no tiene SKU, favor de agregarlo.
+              </p>
+              {/* Pestaña nueva para no perder lo capturado en el alta */}
+              <Link href="/marcas" target="_blank" className="text-sm font-medium text-[var(--primary)] underline">
+                Ir a Marcas
+              </Link>
+            </div>
+          )}
 
           {/* Variantes */}
           <VariantesInput

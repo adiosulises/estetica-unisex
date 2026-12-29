@@ -14,7 +14,7 @@ export const productoSchema = z.object({
   name: z.string().min(1, "El nombre es requerido").max(150),
   sku_prefix: z
     .string()
-    .min(1, "Selecciona una marca")
+    .min(1, "Selecciona una marca que tenga SKU")
     .max(8, "Máximo 8 caracteres"),
   category: z.string().min(1, "La categoría es requerida").max(80),
   base_price: z.number({ error: "Precio inválido" }).positive("El precio debe ser mayor a 0"),

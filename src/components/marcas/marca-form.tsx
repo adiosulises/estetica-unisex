@@ -60,7 +60,7 @@ export function MarcaForm({ defaultValues, onSubmit, onCancel }: MarcaFormProps)
           label="Prefijo SKU"
           placeholder="Ej. TS"
           maxLength={6}
-          hint="2–6 chars · se usa en etiquetas"
+          hint="Si lo dejas vacío se genera solo"
           error={errors.sku_prefix?.message}
           {...register("sku_prefix")}
         />

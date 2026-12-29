@@ -2,10 +2,20 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
+import { generatePrefix } from "@/lib/brand-prefix";
 import type { Marca } from "@/types/marcas";
 import type { MarcaFormValues } from "@/lib/validations/marcas";
 
 const QUERY_KEY = "marcas";
+
+async function resolvePrefix(values: MarcaFormValues, brandId?: string): Promise<string> {
+  if (values.sku_prefix?.trim()) return values.sku_prefix.trim().toUpperCase();
+
+  const { data, error } = await createClient().from("brands").select("id, sku_prefix");
+  if (error) throw error;
+  const taken = data.filter((b) => b.id !== brandId).map((b) => b.sku_prefix ?? "");
+  return generatePrefix(values.name, taken);
+}
 
 async function fetchMarcas(includeInactive = false): Promise<Marca[]> {
   const supabase = createClient();
@@ -57,7 +67,7 @@ export function useCreateMarca() {
         .from("brands")
         .insert({
           name: values.name,
-          sku_prefix: values.sku_prefix ? values.sku_prefix.toUpperCase() : null,
+          sku_prefix: await resolvePrefix(values),
           contact_name: values.contact_name || null,
           contact_email: values.contact_email || null,
           contact_phone: values.contact_phone || null,
@@ -86,7 +96,7 @@ export function useUpdateMarca(id: string) {
         .from("brands")
         .update({
           name: values.name,
-          sku_prefix: values.sku_prefix ? values.sku_prefix.toUpperCase() : null,
+          sku_prefix: await resolvePrefix(values, id),
           contact_name: values.contact_name || null,
           contact_email: values.contact_email || null,
           contact_phone: values.contact_phone || null,
